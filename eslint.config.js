@@ -8,7 +8,12 @@ export default ts.config(
   {
     files: ["**/*.vue"],
     languageOptions: {
-      globals: { HTMLDialogElement: "readonly", window: "readonly" },
+      globals: {
+        HTMLDialogElement: "readonly",
+        HTMLElement: "readonly",
+        PointerEvent: "readonly",
+        window: "readonly",
+      },
       parserOptions: { parser: ts.parser },
     },
     rules: { "vue/multi-word-component-names": "off" },

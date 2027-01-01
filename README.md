@@ -30,3 +30,11 @@ Usa la compilación de producción en localhost o HTTPS. Tras la primera carga c
 En Más → Configuración puedes restablecer los datos. Esto elimina los cambios locales de la demo y genera fechas relativas al día actual. Cerrar sesión conserva el estado local. La demo carece de protección de acceso.
 
 Consulta [arquitectura](docs/architecture.md), [reglas financieras](docs/financial-rules.md) y [siguientes fases](docs/roadmap.md).
+
+## Experiencia de pago
+
+En Obligaciones, abre una pendiente y elige **Marcar como pagado**. Desliza la flecha y suelta al llegar al 90 % o activa **Confirmar sin deslizar** con teclado o toque. Puedes cerrar la confirmación sin cambios. Al ver el éxito, cerrar o pulsar Continuar conserva el registro. No se transfiere dinero.
+
+En Configuración → Experiencia se ajustan animaciones, sonido, vibración y celebraciones. Las pruebas explícitas de efectos permiten escucharlos o verlos aunque estén desactivados para los pagos. El movimiento reducido del sistema tiene prioridad.
+
+En desarrollo, abre [el simulador](http://127.0.0.1:5173/dev/animations) con la sesión ficticia iniciada. Permite repetir un pago aislado, provocar un fallo, probar efectos o restablecer la simulación. No se incluye en la compilación de producción. Con Vite activo, ejecuta `node scripts/payment.mjs` para probar los gestos y la persistencia en perfiles temporales de Chromium.

@@ -3,9 +3,9 @@ import { ref } from "vue";
 import type { Entry, Kind } from "@/types";
 import { day } from "@/utils/finance";
 export const useSheet = defineStore("sheet", () => {
-  const mode = ref<"edit" | "detail" | "reserve" | "alerts" | "delete" | null>(
-    null,
-  );
+  const mode = ref<
+    "edit" | "detail" | "reserve" | "alerts" | "payment" | "delete" | null
+  >(null);
   const item = ref<Entry>();
   const initial = ref(0);
   function open(

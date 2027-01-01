@@ -44,7 +44,17 @@ export const useFinance = defineStore("finance", () => {
     else items[index] = entry;
   }
   function pay(e: Entry) {
-    put({ ...e, saved: e.amount, paid: true, date: day() });
+    const current = due.value.find((b) => b.id === e.id);
+    if (!current || current.amount !== e.amount || current.saved !== e.saved)
+      throw new Error("Obligación desactualizada");
+    const paid = { ...current, saved: current.amount, paid: true, date: day() };
+    // Persist before publishing success, even if the dialog is dismissed immediately.
+    save({
+      ...data.value,
+      entries: data.value.entries.map((b) => (b.id === paid.id ? paid : b)),
+    });
+    put(paid);
+    return sum.value;
   }
   function reset() {
     data.value = demo();

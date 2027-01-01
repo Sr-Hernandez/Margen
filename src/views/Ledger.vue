@@ -2,6 +2,8 @@
 import { ref, computed } from "vue";
 import { useRoute } from "vue-router";
 import { Plus } from "lucide-vue-next";
+import AnimatedCurrency from "@/components/interactions/AnimatedCurrency.vue";
+import { usePaymentView } from "@/composables/usePaymentView";
 import EntryRow from "@/components/financial/EntryRow.vue";
 import Button from "@/components/ui/button/Button.vue";
 import { useSheet } from "@/stores/sheet";
@@ -19,7 +21,7 @@ const query = ref(""),
   type = ref("");
 const list = computed(() =>
   history
-    ? s.transactions.filter(
+    ? view.value.transactions.filter(
         (e) =>
           e.name.toLowerCase().includes(query.value.toLowerCase()) &&
           (!category.value || e.category === category.value) &&
@@ -28,9 +30,10 @@ const list = computed(() =>
     : salary
       ? s.salaries
       : reserve
-        ? s.due
-        : s.bills,
+        ? view.value.due
+        : view.value.bills,
 );
+const { view, animate, completing } = usePaymentView();
 </script>
 <template>
   <section class="panel">
@@ -51,7 +54,10 @@ const list = computed(() =>
     </div>
     <template v-else-if="reserve"
       ><h2>
-        Total apartado <span class="accent">{{ s.show(s.sum.reserved) }}</span>
+        Total apartado
+        <span class="accent"
+          ><AnimatedCurrency :value="view.sum.reserved" :animate="animate"
+        /></span>
       </h2>
       <p>Selecciona una obligación para aportar o retirar dinero.</p></template
     >
@@ -60,12 +66,18 @@ const list = computed(() =>
         salary ? "Nuevo ingreso recurrente" : "Nueva obligación"
       }}</Button
     >
-    <div v-for="(entry, i) in list" :key="entry.id" class="record">
-      <h4 v-if="history && entry.date !== list[i - 1]?.date">
-        {{ label(entry.date, "EEEE d 'de' MMMM yyyy") }}
-      </h4>
-      <EntryRow :entry="entry" :reserve="reserve" />
-    </div>
+    <TransitionGroup name="paid" :css="animate"
+      ><div v-for="(entry, i) in list" :key="entry.id" class="record">
+        <h4 v-if="history && entry.date !== list[i - 1]?.date">
+          {{ label(entry.date, "EEEE d 'de' MMMM yyyy") }}
+        </h4>
+        <EntryRow
+          :entry="entry"
+          :reserve="reserve"
+          :completing="completing === entry.id"
+        />
+      </div>
+    </TransitionGroup>
     <p v-if="!list.length" class="py-6">Sin registros para mostrar.</p>
   </section>
 </template>

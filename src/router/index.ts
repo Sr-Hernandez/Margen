@@ -51,6 +51,17 @@ export const links = [
 ];
 export default createRouter({
   history: createWebHistory(),
-  routes: links,
+  routes: [
+    ...links,
+    ...(import.meta.env.DEV
+      ? [
+          {
+            path: "/dev/animations",
+            name: "Pruebas de pago",
+            component: () => import("@/views/AnimationLab.vue"),
+          },
+        ]
+      : []),
+  ],
   scrollBehavior: () => ({ top: 0 }),
 });
