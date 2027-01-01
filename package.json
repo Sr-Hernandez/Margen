@@ -1,0 +1,44 @@
+{
+  "name": "margen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "pnpm typecheck && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "preview": "vite preview",
+    "format": "prettier --write src"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "4",
+    "lucide-vue-next": "^1.0.0",
+    "pinia": "^3.0.4",
+    "reka-ui": "^2.13.2",
+    "tailwind-merge": "^3.7.3",
+    "vue": "3",
+    "vue-router": "4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "4",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "6",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "4",
+    "typescript": "5",
+    "typescript-eslint": "^8.79.0",
+    "vite": "7",
+    "vite-plugin-pwa": "1",
+    "vitest": "4",
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "3"
+  }
+}

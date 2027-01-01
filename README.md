@@ -1,1 +1,32 @@
 # Margen
+
+PWA de planificación financiera en español de México. La demo empieza en Inicio y conserva los cambios en este navegador. Usa únicamente datos inventados. Para probar el acceso simulado, abre Configuración y elige Cerrar sesión.
+
+## Desarrollo
+
+Probado con Node 26.12.0 y pnpm 9.0.6. Si mise selecciona otro Node que carece de pnpm, usa `mise exec node@26.12.0 -- pnpm dev` o activa ese entorno en tu terminal.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+## Verificación
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm preview --host 127.0.0.1
+```
+
+En otra terminal, con la vista previa activa, ejecuta `node scripts/check.mjs http://127.0.0.1:4173`. Usa Chromium en /usr/bin/chromium o define CHROMIUM con la ruta del ejecutable. Sin argumento prueba el servidor de desarrollo en 127.0.0.1:5173 y omite el modo offline. El script usa un perfil temporal y guarda capturas en /tmp. Para aplicar Prettier al código de la app ejecuta `pnpm format`.
+
+## Prueba de la PWA
+
+Usa la compilación de producción en localhost o HTTPS. Tras la primera carga con conexión, espera a que el service worker se active. Usa la opción de instalación del navegador o Agregar a inicio en iOS. El servidor debe redirigir las rutas de la SPA a index.html.
+
+En Más → Configuración puedes restablecer los datos. Esto elimina los cambios locales de la demo y genera fechas relativas al día actual. Cerrar sesión conserva el estado local. La demo carece de protección de acceso.
+
+Consulta [arquitectura](docs/architecture.md), [reglas financieras](docs/financial-rules.md) y [siguientes fases](docs/roadmap.md).
