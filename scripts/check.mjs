@@ -72,13 +72,15 @@ try {
   assert(!(await page.locator("main").innerText()).includes("$"));
   await click("Mostrar cantidades");
   await page.getByText("Más", { exact: true }).click();
-  await page.getByText("Obligaciones", { exact: true }).click();
+  await page.getByRole("link", { name: "Obligaciones", exact: true }).click();
   await click("Nueva obligación");
   await page.getByLabel("Cantidad (MXN)").fill("230");
   await page.getByLabel("Nombre").fill("Prueba pago");
   await click("Guardar");
   await page.getByText("Prueba pago", { exact: true }).click();
   await click("Marcar como pagado");
+  await click("Confirmar sin deslizar");
+  await click("Continuar");
   await goto("/calendario");
   await page.getByText("Prueba pago").waitFor();
   await goto("/ingresos");

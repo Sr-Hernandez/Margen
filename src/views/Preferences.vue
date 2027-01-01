@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import FeedbackPreview from "@/components/interactions/FeedbackPreview.vue";
+const settings = {
+  animations: "Animaciones",
+  sound: "Efectos de sonido",
+  vibration: "Vibración",
+  celebrations: "Celebraciones",
+};
 import { useFinance } from "@/stores/finance";
 import { cents } from "@/utils/finance";
 import Button from "@/components/ui/button/Button.vue";
@@ -56,6 +63,13 @@ function reset() {
       Las preferencias se guardan automáticamente. Los límites se aplicarán en
       una fase posterior.
     </p>
+    <fieldset class="grid gap-4 border-t border-[var(--line)] pt-4">
+      <legend class="text-lg font-semibold pr-3">Experiencia</legend>
+      <label v-for="(name, key) in settings" :key="key" class="check"
+        >{{ name }}<input type="checkbox" v-model="s.data.experience[key]"
+      /></label>
+      <FeedbackPreview />
+    </fieldset>
     <Button variant="secondary" @click="reset"
       >Restablecer datos de demostración</Button
     >

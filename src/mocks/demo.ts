@@ -10,6 +10,12 @@ export const categories = [
   "Salario",
   "Otros",
 ];
+export const defaults = {
+  animations: true,
+  sound: true,
+  vibration: true,
+  celebrations: true,
+};
 export function demo(): Data {
   const friday = (5 - new Date().getDay() + 7) % 7 || 7;
   const entries: Entry[] = [];
@@ -49,6 +55,7 @@ export function demo(): Data {
   add("bill", "Netflix", 21900, 14, "Entretenimiento");
   return {
     entries,
+    experience: { ...defaults },
     profile: "Daniel García",
     light: false,
     hidden: false,

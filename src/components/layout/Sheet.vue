@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
+import PaymentConfirmation from "@/components/financial/PaymentConfirmation.vue";
 import { X } from "lucide-vue-next";
 import Button from "@/components/ui/button/Button.vue";
 import { useSheet } from "@/stores/sheet";
@@ -47,7 +48,15 @@ function remove() {
 }
 </script>
 <template>
+  <PaymentConfirmation
+    v-if="sheet.mode === 'payment' && item"
+    :entry="item"
+    :before="s.sum"
+    :register="() => s.pay(item!)"
+    @close="close"
+  />
   <dialog
+    v-else
     ref="dialog"
     aria-label="Operación financiera"
     @cancel="close"
@@ -104,12 +113,7 @@ function remove() {
             <Button @click="sheet.open(item, 'reserve')"
               >Gestionar apartado</Button
             >
-            <Button
-              variant="secondary"
-              @click="
-                s.pay(item);
-                close();
-              "
+            <Button variant="secondary" @click="sheet.mode = 'payment'"
               >Marcar como pagado</Button
             >
           </template>

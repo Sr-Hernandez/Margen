@@ -14,9 +14,12 @@ import {
 import { useFinance } from "@/stores/finance";
 import { useSheet } from "@/stores/sheet";
 import { label, remaining } from "@/utils/finance";
+import AnimatedCurrency from "@/components/interactions/AnimatedCurrency.vue";
+import { usePaymentView } from "@/composables/usePaymentView";
 import EntryRow from "@/components/financial/EntryRow.vue";
 const s = useFinance(),
   sheet = useSheet();
+const { view, animate, completing } = usePaymentView();
 </script>
 <template>
   <div class="overview">
@@ -42,15 +45,22 @@ const s = useFinance(),
         Disponible para gastar hoy
         <component :is="s.data.hidden ? EyeOff : Eye" :size="18" />
       </button>
-      <div class="amount">{{ s.show(s.sum.available) }} <span>MXN</span></div>
+      <div class="amount">
+        <AnimatedCurrency :value="view.sum.available" :animate="animate" />
+        <span>MXN</span>
+      </div>
       <div class="stats">
         <div>
           <p><Wallet />Saldo actual</p>
-          <strong>{{ s.show(s.sum.balance) }}</strong>
+          <strong
+            ><AnimatedCurrency :value="view.sum.balance" :animate="animate"
+          /></strong>
         </div>
         <div>
           <p><LockKeyhole />Apartado</p>
-          <strong>{{ s.show(s.sum.reserved) }}</strong>
+          <strong
+            ><AnimatedCurrency :value="view.sum.reserved" :animate="animate"
+          /></strong>
         </div>
       </div>
       <div class="quick">
@@ -115,13 +125,15 @@ const s = useFinance(),
           >Ver todos <ChevronRight
         /></RouterLink>
       </h2>
-      <EntryRow
-        v-for="e in (due ? s.due : s.transactions).slice(0, 4)"
-        :key="e.id"
-        :entry="e"
-        compact
-      />
-      <p v-if="!(due ? s.due : s.transactions).length">Sin registros</p>
+      <TransitionGroup name="paid" :css="animate"
+        ><div
+          class="payment-row"
+          v-for="e in (due ? view.due : view.transactions).slice(0, 4)"
+          :key="e.id"
+        >
+          <EntryRow :entry="e" compact :completing="completing === e.id" /></div
+      ></TransitionGroup>
+      <p v-if="!(due ? view.due : view.transactions).length">Sin registros</p>
     </section>
   </div>
 </template>

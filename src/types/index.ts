@@ -10,7 +10,14 @@ export interface Entry {
   saved: number;
   paid: boolean;
 }
+export interface Experience {
+  animations: boolean;
+  sound: boolean;
+  vibration: boolean;
+  celebrations: boolean;
+}
 export interface Data {
+  experience: Experience;
   entries: Entry[];
   profile: string;
   hidden: boolean;

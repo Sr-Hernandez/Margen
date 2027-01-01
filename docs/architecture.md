@@ -14,3 +14,9 @@ Vite compila una SPA Vue. App.vue contiene la navegación y el acceso simulado. 
 Tailwind 4 y variables CSS definen los temas. src/components/ui contiene el botón adaptado al patrón de código local de shadcn-vue con Reka UI, CVA y cn. components.json configura los alias. EntryRow centraliza la lectura de importes y estados. Lucide aporta iconos e Inter se sirve localmente.
 
 vite-plugin-pwa genera manifiesto y service worker con Workbox. El precaché incluye el shell, JavaScript, CSS, fuente e iconos. Los cambios de usuario viven en localStorage. La caché no constituye un respaldo.
+
+## Confirmación de obligaciones
+
+Sheet abre PaymentConfirmation con una función de registro. usePayment bloquea confirmaciones concurrentes, espera el resultado y permite reintentar tras un error. finance.pay comprueba que la obligación siga pendiente y persiste el cambio antes de publicarlo en Pinia. El observador omite escrituras idénticas. El simulador de desarrollo inyecta una función sobre una copia independiente de la demo.
+
+usePaymentView conserva temporalmente la vista anterior para animar la lista y los totales al cerrar el diálogo. No escribe en el estado financiero. El gesto usa Pointer Events, el trazo usa SVG y las partículas usan Web Animations. useFeedback administra Web Audio y vibración bajo activación del usuario. La clave experience se completa con valores predeterminados al cargar datos anteriores. Los efectos son opcionales y no condicionan el registro.
