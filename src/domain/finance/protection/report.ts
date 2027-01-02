@@ -240,6 +240,7 @@ export function calculateReport(
       free: r.income.amount - required,
       difference: required - original,
       week: week?.week,
+      cash: row.cash,
       capacity: week ? Math.min(row.cash, week.capacity) : 0,
     };
   });

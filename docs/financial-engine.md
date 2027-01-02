@@ -89,7 +89,7 @@ El motor prolonga el cálculo hasta el 21 de marzo por internet. Los viernes 19 
 
 ## Límites
 
-Se modela efectivo no negativo, sin sobregiros confirmados. El contrato exige identificadores coherentes y no puede reconocer el mismo hecho presentado con dos identificadores diferentes. No se reconstruyen horas, conciliaciones externas ni gastos omitidos. Los recorridos por ciclo e ingreso priorizan la legibilidad para historiales personales acotados. No hay optimización global ni garantía de cobro. La interfaz sigue usando su propia demo. Ver [reglas](financial-rules.md) y [hoja de ruta](roadmap.md).
+Se modela efectivo no negativo, sin sobregiros confirmados. El contrato exige identificadores coherentes y no puede reconocer el mismo hecho presentado con dos identificadores diferentes. No se reconstruyen horas, conciliaciones externas ni gastos omitidos. Los recorridos por ciclo e ingreso priorizan la legibilidad para historiales personales acotados. No hay optimización global ni garantía de cobro. Desde la fase 2.3B la interfaz usa el adaptador de la demo local. Ver [reglas](financial-rules.md) y [hoja de ruta](roadmap.md).
 
 ## Fase 2.2 · Protección y redistribución
 
@@ -221,3 +221,9 @@ En cada distribución, selected son elecciones temporales, proposed contiene las
 El perfil inicial de 12 meses y 30 obligaciones mostró barridos repetidos de Bellman-Ford, incluso para repartos completos de costo cero. La red conserva el algoritmo residual. Antes de buscar caminos, tryPreferred verifica conjuntamente los límites individuales y semanales de todas las cuotas preferidas de la obligación. Si caben, satura esas cuotas y actualiza también los arcos inversos. El suministro anterior ya es de costo mínimo y una asignación adicional de costo cero es óptima porque las aristas originales no tienen costos negativos. Ante cualquier conflicto se ejecuta la búsqueda anterior. Las pruebas comparan ambas rutas en los escenarios existentes y mantienen la verificación exhaustiva de 160 redes. Se reutiliza la proyección sin editar y se omite el contrafactual de cobertura cuando ya se logró financiar todo lo fechado.
 
 En la medición local con Node 26.12.0, el p95 con cinco ajustes fue de 4.53 ms para 3 meses y 30 obligaciones, 22.22 ms para 12 meses y 30 obligaciones y 42.07 ms al reducir el primer sueldo del último caso. Son referencias de CPU local, sin renderizado. La complejidad de peor caso de la red no cambia.
+
+## Uso desde la aplicación · Fase 2.3B
+
+La entrada local y la revisión bancaria se construyen en src/adapters/financeAdapter.ts. El dominio expone la misma comprobación de elegibilidad del asignador mediante canAllocate. Las filas incluyen cash, efectivo del ingreso después de compromisos inmutables y antes de descontar el mínimo, y toReserve, suma de elecciones y propuestas pendientes. El control de importe también respeta el efectivo confirmado, el límite compartido y las demás elecciones. La validación final sigue en el motor. Se conserva la estrategia de asignación de 2.3A.
+
+El simulador de Vue utiliza tres meses desde el corte, mientras que el caso histórico de terminal termina el 28 de febrero. Un objetivo provisional puede recuperar cuotas después de febrero. Los faltantes de ambos horizontes pueden diferir aunque los apartados de hoy coincidan. Ver [arquitectura](architecture.md) y [reglas](financial-rules.md).

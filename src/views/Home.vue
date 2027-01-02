@@ -6,14 +6,11 @@ import {
   LockKeyhole,
   ArrowDownLeft,
   ArrowUpRight,
-  Lightbulb,
   ChevronRight,
-  CalendarClock,
-  ArrowRight,
 } from "lucide-vue-next";
 import { useFinance } from "@/stores/finance";
 import { useSheet } from "@/stores/sheet";
-import { label, remaining } from "@/utils/finance";
+import PlanningCard from "@/components/planner/PlanningCard.vue";
 import AnimatedCurrency from "@/components/interactions/AnimatedCurrency.vue";
 import { usePaymentView } from "@/composables/usePaymentView";
 import EntryRow from "@/components/financial/EntryRow.vue";
@@ -68,54 +65,7 @@ const { view, animate, completing } = usePaymentView();
         ><button @click="sheet.add()"><ArrowUpRight />Gasto</button>
       </div>
     </section>
-    <div class="stack">
-      <button
-        v-if="s.salaries.length"
-        class="panel next"
-        @click="sheet.open(s.salaries[0])"
-      >
-        <div class="flex items-center gap-2">
-          <CalendarClock class="accent" /> Próximo ingreso
-          <ChevronRight class="ml-auto muted" />
-        </div>
-        <div class="flex items-center justify-between flex-wrap gap-1">
-          <b>{{ s.show(s.salaries[0].amount) }}</b><span class="pill">{{
-            remaining(s.salaries[0].date) < 0
-              ? "Actualizar fecha"
-              : remaining(s.salaries[0].date) === 0
-                ? "Hoy"
-                : remaining(s.salaries[0].date) === 1
-                  ? "Mañana"
-                  : "En " + remaining(s.salaries[0].date) + " días"
-          }}</span>
-        </div>
-        <p class="truncate">
-          {{ s.salaries[0].name }} ·
-          {{ label(s.salaries[0].date, "EEEE d 'de' MMMM") }}
-        </p>
-      </button>
-      <RouterLink v-else class="panel" to="/ingresos"
-        >Configurar ingreso</RouterLink
-      >
-      <section class="panel tip">
-        <h3><Lightbulb />Apartado sugerido <small>Simulado</small></h3>
-        <template v-if="s.suggestion?.value"
-          ><p>
-            Aparta <strong>{{ s.show(s.suggestion.value) }}</strong> para
-            {{ s.suggestion.bill.name }}.
-          </p>
-          <button
-            class="link"
-            @click="
-              sheet.open(s.suggestion.bill, 'reserve', s.suggestion.value)
-            "
-          >
-            Apartar ahora <ArrowRight /></button
-        ></template>
-        <p v-else-if="s.suggestion">Sin disponible para apartar.</p>
-        <p v-else>Todos tus compromisos están cubiertos.</p>
-      </section>
-    </div>
+    <PlanningCard />
   </div>
   <div class="lists">
     <section v-for="due in [true, false]" :key="String(due)" class="panel">

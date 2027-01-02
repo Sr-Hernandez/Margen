@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-vue-next";
 <template>
   <section class="panel">
     <RouterLink
-      v-for="link in links.slice(3, 7)"
+      v-for="link in links.slice(3, -1)"
       :key="link.path"
       class="row"
       :to="link.path"

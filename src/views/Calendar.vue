@@ -25,14 +25,9 @@ const days = computed(() =>
 function move(n: number) {
   selected.value = format(addMonths(start.value, n), "yyyy-MM-dd");
 }
-const types = [
-  "Ingreso",
-  "Vencimiento",
-  "Pago realizado",
-  "Apartado sugerido (simulado)",
-];
+const types = ["Ingreso", "Vencimiento", "Pago realizado"];
 const events = computed(() => {
-  const items = s.data.entries
+  const items = s.entries
     .filter((e) => e.kind !== "expense")
     .map((e) => ({
       e,
@@ -40,13 +35,6 @@ const events = computed(() => {
       type: e.paid ? 2 : e.kind === "bill" ? 1 : 0,
       value: e.amount,
     }));
-  if (s.suggestion?.value)
-    items.push({
-      e: s.suggestion.bill,
-      date: day(),
-      type: 3,
-      value: s.suggestion.value,
-    });
   return items;
 });
 function on(date: string) {
@@ -91,13 +79,7 @@ function on(date: string) {
       v-for="event in on(selected)"
       :key="event.type + event.e.id"
       class="row"
-      @click="
-        sheet.open(
-          event.e,
-          event.type === 3 ? 'reserve' : 'detail',
-          event.value,
-        )
-      "
+      @click="sheet.open(event.e)"
     >
       <i :class="'event' + event.type" /><span class="grow"
         >{{ event.e.name

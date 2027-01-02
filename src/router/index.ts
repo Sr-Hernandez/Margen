@@ -7,6 +7,7 @@ import {
   Wallet,
   ChartPie,
   Settings,
+  CalendarCheck,
   Ellipsis,
 } from "lucide-vue-next";
 import Home from "@/views/Home.vue";
@@ -27,6 +28,12 @@ export const links = [
     name: "Calendario",
     icon: CalendarDays,
     component: Calendar,
+  },
+  {
+    path: "/planificador",
+    name: "Planificador",
+    icon: CalendarCheck,
+    component: () => import("@/views/WeeklyPlanner.vue"),
   },
   {
     path: "/obligaciones",
@@ -56,6 +63,11 @@ export default createRouter({
     ...(import.meta.env.DEV
       ? [
           {
+            path: "/dev/planner",
+            name: "Simulador semanal",
+            component: () => import("@/views/PlannerLab.vue"),
+          },
+          {
             path: "/dev/animations",
             name: "Pruebas de pago",
             component: () => import("@/views/AnimationLab.vue"),
@@ -63,5 +75,6 @@ export default createRouter({
         ]
       : []),
   ],
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to) =>
+    to.hash === "#proteccion" ? { el: "#proteccion", top: 20 } : { top: 0 },
 });

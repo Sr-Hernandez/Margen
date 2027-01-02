@@ -6,6 +6,7 @@ import Button from "@/components/ui/button/Button.vue";
 import { useSheet } from "@/stores/sheet";
 import { useFinance } from "@/stores/finance";
 import { categories } from "@/mocks/demo";
+import { deposited } from "@/adapters/financeAdapter";
 import { label, cents, transfer, day } from "@/utils/finance";
 const sheet = useSheet(),
   s = useFinance(),
@@ -29,10 +30,16 @@ function submit() {
   if (!e || !item) return;
   const amount = cents(Number(value.value));
   if (reserve) {
-    if (!transfer(item, withdraw.value ? -amount : amount, s.sum.available)) {
+    const copy = { ...item };
+    const fixed = deposited(s.data, item);
+    if (
+      !transfer(copy, withdraw.value ? -amount : amount, s.sum.available) ||
+      copy.saved < fixed
+    ) {
       error.value = "Revisa el disponible, el apartado y el monto pendiente.";
       return;
     }
+    s.put({ ...copy, saved: copy.saved - fixed });
   } else {
     if (amount < e.saved) {
       error.value = "El importe es menor al dinero apartado.";
@@ -118,11 +125,20 @@ function remove() {
             >
           </template>
           <Button
-            v-if="!item.paid"
+            v-if="!item.paid && !s.locked(item)"
             variant="secondary"
             @click="sheet.mode = 'edit'"
             >Editar</Button
-          ><button class="text-red-400 py-2" @click="sheet.mode = 'delete'">
+          >
+          <p v-if="s.locked(item)">
+            Vinculado al planificador. Los apartados confirmados se conservan
+            hasta el pago.
+          </p>
+          <button
+            v-else
+            class="text-red-400 py-2"
+            @click="sheet.mode = 'delete'"
+          >
             Eliminar
           </button>
         </template>

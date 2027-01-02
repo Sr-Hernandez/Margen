@@ -4,7 +4,11 @@ import type { Budget } from "./capacity";
 import { Network } from "./flow";
 
 type Row = Budget["rows"][number];
-function eligible(plan: Plan, row: Row, input: ProjectionInput) {
+export function eligible(
+  plan: Plan,
+  row: Pick<Row, "income">,
+  input: ProjectionInput,
+) {
   const { date, status, id } = row.income;
   if (
     (input.closedThrough && date <= input.closedThrough) ||

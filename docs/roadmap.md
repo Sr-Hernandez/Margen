@@ -17,12 +17,15 @@ Planificación aislada con mínimo semanal fijo, porcentual y combinado, redistr
 
 El dominio incorpora edición simultánea, confirmación conjunta, detección de reintentos y datos obsoletos, consultas semanales, diagnósticos separados y mediciones reproducibles. La asignación de extraordinarios requiere intención explícita en cualquier modalidad. La aplicación visual y su persistencia continúan sin integración.
 
-### Fase 2.3B recomendada
+### Fase 2.3B implementada
 
-1. Crear un adaptador Vue externo al dominio que mantenga independientes la entrada confirmada, la política y las ediciones temporales. Derivar los datos de pantalla con previewContributions, incomeDistribution y weekPlan.
-2. Mostrar los importes confirmados y planificados con etiquetas distintas. Explicar por separado riesgos de vencimientos, estimaciones sin fecha y límites personales.
-3. Agrupar eventos de edición por cuadro. Medir en teléfonos y evaluar un Web Worker para horizontes largos. Descartar respuestas antiguas comparando revisión y secuencia de edición.
-4. Antes de confirmar, revisar el lote exacto. Solicitar consentimiento si se requiere, reutilizar el identificador al reintentar y reemplazar el estado solo tras un retorno exitoso.
-5. Probar cierre semanal, ingresos tardíos, cambios simultáneos y accesibilidad. Definir más adelante control de concurrencia remoto y conciliación de gastos reales.
+Inicio y Planificador comparten el motor. Se integraron la confirmación local de ingresos, ediciones simultáneas, protección, distribución por apartado, revisión, historial y un simulador exclusivo de desarrollo. Las descripciones anteriores corresponden a cada fase en el momento de su entrega.
+
+### Próximas validaciones
+
+1. Cronometrar con usuarios el flujo de viernes en iOS y Android físicos. Revisar teclado virtual, lector de pantalla, vibración y cambio de fecha.
+2. Separar plantillas de obligaciones del registro de vencimientos y permitir corregir hechos vinculados mediante operaciones reversibles con historial.
+3. Conciliar gastos directos con movimientos y revisar nóminas tardías de semanas cerradas. Evaluar concurrencia transaccional cuando se autorice sincronización.
+4. Medir horizontes largos en hardware móvil antes de considerar un Web Worker.
 
 La persistencia remota, los fondos generales de reposición, el crédito y las integraciones bancarias quedan fuera de esta fase.

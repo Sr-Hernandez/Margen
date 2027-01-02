@@ -27,3 +27,4 @@ export {
   confirmContributions,
   type ContributionBatch,
 } from "./planning/batch";
+export { eligible as canAllocate } from "./protection/allocate";

@@ -1,3 +1,4 @@
+import { planningDefaults } from "@/types";
 import type { Data, Entry, Kind } from "@/types";
 import { day } from "@/utils/finance";
 export const categories = [
@@ -55,6 +56,7 @@ export function demo(): Data {
   add("bill", "Netflix", 21900, 14, "Entretenimiento");
   return {
     entries,
+    planning: planningDefaults(),
     experience: { ...defaults },
     profile: "Daniel García",
     light: false,

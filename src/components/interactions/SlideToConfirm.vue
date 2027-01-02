@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { ArrowRight, ChevronsRight } from "lucide-vue-next";
 import { useFeedback } from "@/composables/useFeedback";
-const props = defineProps<{ motion: boolean; busy: boolean }>();
+const props = defineProps<{ label?: string; motion: boolean; busy: boolean }>();
 const emit = defineEmits<{ confirm: [] }>();
 const { vibrate } = useFeedback();
 const track = ref<HTMLElement>(),
@@ -64,7 +64,9 @@ function confirm() {
   >
     <div ref="track" class="track" aria-hidden="true">
       <div class="fill"></div>
-      <span>Desliza para registrar el pago</span><ChevronsRight class="hint" />
+      <span>{{ label ?? "Desliza para registrar el pago" }}</span><ChevronsRight
+        class="hint"
+      />
       <div
         ref="thumb"
         class="thumb"

@@ -7,13 +7,13 @@ Todos los montos de dominio son centavos enteros. Los formularios aceptan pesos 
 - Saldo = ingresos registrados menos gastos y obligaciones pagadas. El saldo inicial figura como ingreso. Un ingreso programado todavía no cuenta.
 - Apartado = suma de reservas de obligaciones sin pagar. Disponible = saldo menos apartado. Puede ser negativo. Es una fotografía actual y no garantiza la cobertura de futuros vencimientos.
 - Aportar mueve dinero disponible a la reserva hasta el menor entre disponible y pendiente. Retirar libera como máximo lo reservado. Ninguna de las dos acciones modifica el saldo.
-- Pagar liquida la obligación completa, libera la reserva y registra el importe una sola vez mediante el mismo registro. En esta demo la fecha de pago sustituye al vencimiento. Eliminar el registro revierte su efecto.
-- La sugerencia simulada toma el primer vencimiento con faltante y propone hasta $500 MXN, sin superar el faltante ni el disponible positivo. Se recalcula tras cada operación. La frecuencia se guarda como metadato.
+- Pagar liquida la obligación completa, libera la reserva y registra el importe una sola vez mediante el mismo registro. La fecha de pago se muestra en movimientos y los nuevos pagos conservan el vencimiento original en dueOn. Solo los registros sin vínculos se pueden eliminar.
+- Las recomendaciones de Inicio provienen del mismo plan semanal que la pantalla de edición.
 - Al iniciar la demo se muestran $13,430.50 de saldo, $3,850.00 apartados y $9,580.50 disponibles.
 
 ## Motor aislado · Fase 2.1
 
-Las reglas siguientes se aplican a [project](financial-engine.md). La interfaz mantiene los cálculos anteriores.
+Las reglas siguientes se aplican a [project](financial-engine.md). El adaptador de 2.3B integra estas reglas en el planificador.
 
 ### Dinero y hechos
 
@@ -128,3 +128,9 @@ El impacto de la excepción se mide una vez por semana como max(0, manual ordina
 Las categorías pueden compartir causas y no se suman como una sola pérdida. En low faltan $0 con fecha, $125 para electricidad y $1,000 para el mínimo personal. Los $3,000 de agua son deuda flexible. La electricidad conserva $875 proyectados sin marcarse vencida. En multi-edit, elegir $100 en lugar de $125 deja $25 provisionales pendientes porque las otras semanas ya alcanzan su cuota.
 
 La política de extraordinarios es independiente de la protección. Si se reciben $19,500 y se eligen $3,000 para renta, $570 para internet y $1,000 para electricidad, el remanente de ese cobro es $14,930. La reserva efectiva aumenta $4,570 solo al confirmar. Los ingresos ordinarios se recalculan sobre el nuevo pendiente.
+
+## Integración local · Fase 2.3B
+
+Los ingresos recurrentes respetan su ancla. Quincenal equivale a cada dos semanas. Las obligaciones del registro local representan un único vencimiento cada una. Crear series a partir de su antigua etiqueta de frecuencia podría duplicar deudas. Los ingresos sueltos con categoría Salario se consideran ordinarios y los demás extraordinarios. Ante una coincidencia de nombre con una nómina pendiente se solicita vincular el movimiento. La confirmación de un ingreso nuevo agrega un movimiento y se incluye una sola vez en el saldo. La vinculación y la opción ya incluido conservan el saldo. La elección individual de importe no cambia la plantilla.
+
+El gasto directo configurado para los viernes empieza en cero. La gasolina de Chihuahua es una previsión de $500. Los gastos directos quedan fuera de BBVA y efectivo. El usuario debe evitar incluir un gasto ejecutado también en la previsión, pues aún no hay conciliación automática. Renta y Extras son agrupaciones predeterminadas, configurables por obligación. La agrupación nunca genera un segundo saldo. Las semanas cerradas se consultan como historial de hechos, sin reconstruir una simulación retroactiva. Las semanas futuras son de solo lectura.

@@ -142,6 +142,7 @@ export function previewContributions(
       ...r,
       selected,
       reserved,
+      toReserve: sum([r.manual, r.suggested]),
       state,
       differences: changesByPair.filter((c) => c.incomeId === r.income.id),
     };

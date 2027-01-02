@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onScopeDispose } from "vue";
 import { useRoute } from "vue-router";
 import { Plus, Bell, ChevronRight } from "lucide-vue-next";
 import { links } from "@/router";
+import { usePlanner } from "@/stores/planner";
 import { useFinance } from "@/stores/finance";
 import { useSheet } from "@/stores/sheet";
-import { day, label } from "@/utils/finance";
+import { label } from "@/utils/finance";
 import Button from "@/components/ui/button/Button.vue";
 import Sheet from "@/components/layout/Sheet.vue";
 const s = useFinance(),
   sheet = useSheet(),
   route = useRoute();
+const planner = usePlanner();
+onMounted(() => window.addEventListener("focus", planner.refresh));
+onScopeDispose(() => window.removeEventListener("focus", planner.refresh));
 const initials = computed(() =>
   s.data.profile
     .split(" ")
@@ -27,7 +31,7 @@ const initials = computed(() =>
       <aside>
         <div class="brand"><img src="/mark.svg" alt="" />Margen</div>
         <nav>
-          <template v-for="(link, i) in links.slice(0, 7)" :key="link.path">
+          <template v-for="(link, i) in links.slice(0, -1)" :key="link.path">
             <small v-if="i === 3">Planificación</small>
             <RouterLink :to="link.path"
               ><component :is="link.icon" />{{ link.name }}</RouterLink
@@ -51,7 +55,7 @@ const initials = computed(() =>
               }}
             </h1>
             <p class="first-letter:uppercase">
-              {{ label(day(), "EEEE, d 'de' MMMM 'de' yyyy") }}
+              {{ label(planner.today, "EEEE, d 'de' MMMM 'de' yyyy") }}
             </p>
           </div>
           <div class="flex items-center gap-3">
@@ -69,10 +73,14 @@ const initials = computed(() =>
             }}</RouterLink>
           </div>
         </header>
+        <p v-if="s.storageError" role="alert">
+          No se guardaron los cambios. Revisa el almacenamiento y recarga la
+          aplicación.
+        </p>
         <RouterView :key="route.path" />
       </main>
       <footer>
-        <template v-for="i in [0, 1, 2, 7]" :key="i"
+        <template v-for="i in [0, 1, 2, 8]" :key="i"
           ><button
             v-if="i === 2"
             aria-label="Nuevo movimiento"

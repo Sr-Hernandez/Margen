@@ -26,6 +26,7 @@ try {
       "/calendario",
       "/mas",
       "/configuracion",
+      "/planificador",
     ]) {
       await goto(path);
       if (path === "/") {
@@ -57,8 +58,11 @@ try {
   await click("Eliminar");
   await click("Confirmar eliminación");
   assert.equal(await page.locator(".amount").innerText(), original);
-  await click("Apartar ahora");
+  await goto("/apartados");
+  await page.getByText("Renta", { exact: true }).click();
+  await page.getByLabel("Cantidad (MXN)").fill("500");
   await click("Apartar");
+  await goto("/");
   assert.notEqual(await page.locator(".amount").innerText(), original);
   await goto("/apartados");
   await page.getByText("Renta", { exact: true }).click();

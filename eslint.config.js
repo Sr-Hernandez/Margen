@@ -10,6 +10,8 @@ export default ts.config(
     languageOptions: {
       globals: {
         HTMLDialogElement: "readonly",
+        HTMLInputElement: "readonly",
+        Event: "readonly",
         HTMLElement: "readonly",
         PointerEvent: "readonly",
         window: "readonly",
