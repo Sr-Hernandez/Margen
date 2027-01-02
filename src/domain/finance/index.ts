@@ -7,3 +7,8 @@ export {
   occurrenceId,
 } from "./recurrence/generate";
 export { project, type Projection } from "./projections/project";
+export type * from "./protection/types";
+export { protectedAmount } from "./protection/capacity";
+export { planWithProtection, confirmContribution } from "./protection/report";
+
+export type { ProtectedProjection, FundingPlan } from "./protection/report";

@@ -93,6 +93,9 @@ function deadlineDeficits(
   return gaps;
 }
 export function project(input: ProjectionInput) {
+  return baseline(input, false);
+}
+export function baseline(input: ProjectionInput, excludeExtras: boolean) {
   const { from, to, confirmed = [] } = input;
   civil(from);
   civil(to);
@@ -115,10 +118,31 @@ export function project(input: ProjectionInput) {
   const receiptDates = validate(input, bills, history);
   const receipts = history.filter((r) => r.date >= from);
   const available = receipts.filter((r) => isAvailable(r, from));
-  const plans = bills.map((b) =>
-    planOccurrence(b, input, receipts, receiptDates),
-  );
-  const expenses = expensesThrough(input, horizon, available);
+  const ordinary = excludeExtras
+    ? available.filter((r) => !r.extraordinary)
+    : available;
+  const plans = bills.map((b) => {
+    const plan = planOccurrence(b, input, ordinary, receiptDates);
+    // A received bonus can be assigned manually inside a window without entering the baseline split.
+    if (
+      excludeExtras &&
+      plan.target &&
+      plan.deadline &&
+      plan.deadline > plan.target
+    ) {
+      for (const r of available) {
+        if (
+          r.extraordinary &&
+          r.date > plan.target &&
+          r.date <= plan.deadline &&
+          (!plan.fundingFrom || r.date >= plan.fundingFrom)
+        )
+          plan.windowIncomeIds.push(r.id);
+      }
+    }
+    return plan;
+  });
+  const expenses = expensesThrough(input, horizon, ordinary);
   const warnings = new Set<Warning>();
   const suggestions = plans.flatMap((p) => p.suggestions);
   const visibleExpenses = expenses.filter((e) => e.date <= to);

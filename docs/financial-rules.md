@@ -55,3 +55,44 @@ Comprometido por ingreso = confirmaciones + sugerencias + gastos previstos asoci
 3. Déficit del horizonte = máximo entre 0 y demanda obligatoria extendida − recursos extendidos. La demanda incluye pendientes con fecha y gastos del intervalo de cálculo. Los recursos incluyen el libre real y los ingresos previstos elegibles de ese intervalo. Se excluyen objetivos flexibles sin fecha. Un valor positivo demuestra insuficiencia para los compromisos considerados incluso agrupando el dinero. Cero no garantiza viabilidad del reparto ni orden intradía.
 
 Estas tres medidas no se suman. La fase 2.1 no redistribuye aportaciones, aplica mínimos ni decide prioridades.
+
+## Fase 2.2 · Margen semanal
+
+| Política | Mínimo solicitado |
+| --- | --- |
+| DISABLED | Cero. Sin edición, se conserva el comportamiento 2.1 |
+| FIXED | fixedMinimum |
+| PERCENTAGE | Techo de ingreso × basisPoints / 10000 |
+| COMBINED | Mayor entre el fijo y el porcentual |
+
+Se admiten de 0 a 10000 puntos básicos. El producto usa BigInt y el redondeo hacia arriba se realiza una vez por semana, incluso si hay varios ingresos. Para Chihuahua se usan $2,000 y 4000 puntos básicos. La protección se calcula sobre el ingreso bruto y se compara con el efectivo restante tras obligaciones inmutables y gastos.
+
+### Capacidad y disponibilidad
+
+Los ingresos ordinarios se agrupan de lunes a domingo según sus fechas civiles. Solo cuentan cobros positivos disponibles según la fase 2.1. No se genera un mínimo para semanas sin ingreso utilizable. Cada cobro conserva su fecha y límite individual. Con I como suma semanal, P como mínimo solicitado, L como gastos previstos más aportaciones confirmadas y pagos ejecutados desde dinero libre, y M como edición manual de la semana:
+
+- Máximo comprometible = max(0, I − P).
+- Capacidad inicial de aportación = max(0, I − L − P).
+- Capacidad automática restante = max(0, capacidad inicial − M).
+- Protección alcanzable = min(P, max(0, I − L − M)).
+- Insuficiencia de protección = P − protección alcanzable.
+- Compromiso final = L + M + aportaciones automáticas. Libre semanal = I − compromiso final.
+
+Los pagos de hoy desde reserva ya se descontaron al preparar el saldo. Solo su parte pagada desde dinero libre se imputa a ingresos recibidos, primero ordinarios y en orden de entrada. El remanente se atribuye a efectivo anterior. La imputación limita la capacidad y aparece en el compromiso del ingreso. No se descuenta por segunda vez del acumulado. Un gasto previo al primer ingreso se trata como en 2.1 y se avisa si el efectivo inicial no lo cubre.
+
+Con protección activa, los extraordinarios confirmados incrementan el saldo y quedan fuera de la asignación automática. Una edición explícita puede destinar una parte a una ocurrencia elegible. DISABLED conserva la regla anterior que sí incluye extraordinarios confirmados. Esta excepción de compatibilidad es distinta de simular cuánto mejoraría un plan activo al eliminar únicamente su mínimo.
+
+### Prioridad y simulación
+
+Los pagos y confirmaciones son inmutables. Primero se descuentan gastos y compromisos ejecutados. Luego se atienden objetivos ya alcanzados en el calendario o inmediatos, menos ingresos elegibles, límite más cercano e identificador. Un atraso con límite ya pasado se informa sin inventar un pago retroactivo. La ventana permite recursos hasta su último día inclusive. El siguiente ciclo comparte capacidad real con el anterior si sus intervalos se superponen. Se mantienen al final los fondos provisionales con cuota semanal. Un ahorro manual se representa como objetivo sin fecha y sin cuota automática.
+
+Una edición fija el par ingreso-vencimiento y vuelve a repartir el resto entre los demás candidatos. El motor permite ensayar una excepción al mínimo con efectivo real. protectionImpact cuantifica la reducción adicional del mínimo. Las confirmaciones existentes conservan prioridad aunque ya incumplan la regla. Reducir voluntariamente la protección no cambia el porcentaje configurado.
+
+### Lectura de los faltantes
+
+- originalExcess cuantifica la presión del reparto inicial por semana. Puede desaparecer al mover cuotas.
+- shortfall suma una vez el pendiente sin financiar de los ciclos con fecha. Los fondos provisionales muestran su propio missing fuera de esta suma. expenseShortfall cuantifica gastos que no caben en los recursos asignados. additionalRequired suma ambos déficits obligatorios, en efectivo neto utilizable.
+- withoutProtection repite la asignación sin mínimo con los mismos hechos, fechas y exclusiones. protectionGap mide la diferencia. incomeGap compara demanda y capacidad ordinaria global sin protección. dateGap es la parte restante que obedece a fechas, ciclos o restricciones de elegibilidad. En modo activo, la suma de estas tres causas cuantitativas coincide con shortfall.
+- protectionShortfall cuantifica el mínimo que no puede conservarse. No se suma a la falta de financiación de obligaciones. Una semana con $1,500 y gasolina de $500 conserva $1,000 y queda $1,000 por debajo de un mínimo de $2,000.
+- Para detectar influencia manual, se compara la edición contra el mismo escenario sin ella. Para confirmaciones, se contrasta sin las aportaciones ordinarias del día en ciclos sin consumos de reservas. confirmedImpact es la mayor reducción observada en el déficit de cobertura o protección, no otra partida sumable. El análisis es conservador y no atribuye individualmente efectos combinados. Nunca cambia el historial.
+- Los avisos de 2.1 permanecen bajo original. Los diagnósticos de capacidad aplican al horizonte extendido. Una cifra de libre positiva no implica que todos los vencimientos estén financiados. Consultar siempre missing y deadline.
