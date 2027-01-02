@@ -1,5 +1,6 @@
 import {
   addDays,
+  startOfWeek,
   addMonths,
   format,
   parseISO,
@@ -93,4 +94,8 @@ export function dates(
       break;
   }
   return result;
+}
+
+export function monday(date: Day) {
+  return asDay(startOfWeek(civil(date), { weekStartsOn: 1 }));
 }

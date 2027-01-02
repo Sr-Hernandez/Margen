@@ -1,7 +1,7 @@
 import type { Day, ProjectionInput, Warning, Receipt, Plan } from "../models";
 import { sum } from "../calculations/money";
 import { isAvailable, planOccurrence } from "../calculations/plan";
-import { civil, dates } from "../recurrence/calendar";
+import { civil, dates, monday } from "../recurrence/calendar";
 import {
   incomesBetween,
   obligationsThrough,
@@ -93,9 +93,6 @@ function deadlineDeficits(
   return gaps;
 }
 export function project(input: ProjectionInput) {
-  return baseline(input, false);
-}
-export function baseline(input: ProjectionInput, excludeExtras: boolean) {
   const { from, to, confirmed = [] } = input;
   civil(from);
   civil(to);
@@ -105,9 +102,11 @@ export function baseline(input: ProjectionInput, excludeExtras: boolean) {
     (end, b) => (b.deadline && b.deadline > end ? b.deadline : end),
     to,
   );
+  const start = monday(from);
+  if (input.closedThrough) civil(input.closedThrough);
   const historyStart = (input.changes ?? []).reduce(
     (first, c) => (c.date < first ? c.date : first),
-    from,
+    start,
   );
   const history = incomesBetween(
     input.incomes,
@@ -116,20 +115,19 @@ export function baseline(input: ProjectionInput, excludeExtras: boolean) {
     horizon,
   );
   const receiptDates = validate(input, bills, history);
-  const receipts = history.filter((r) => r.date >= from);
+  const receipts = history.filter((r) => r.date >= start);
+  const earlier = receipts.filter(
+    (r) => r.date < from && r.status === "received" && !r.extraordinary,
+  );
+  const weekInput = earlier.length
+    ? { ...input, from: earlier[0].date }
+    : input;
   const available = receipts.filter((r) => isAvailable(r, from));
-  const ordinary = excludeExtras
-    ? available.filter((r) => !r.extraordinary)
-    : available;
+  const ordinary = available.filter((r) => !r.extraordinary);
   const plans = bills.map((b) => {
     const plan = planOccurrence(b, input, ordinary, receiptDates);
     // A received bonus can be assigned manually inside a window without entering the baseline split.
-    if (
-      excludeExtras &&
-      plan.target &&
-      plan.deadline &&
-      plan.deadline > plan.target
-    ) {
+    if (plan.target && plan.deadline && plan.deadline > plan.target) {
       for (const r of available) {
         if (
           r.extraordinary &&
@@ -142,7 +140,7 @@ export function baseline(input: ProjectionInput, excludeExtras: boolean) {
     }
     return plan;
   });
-  const expenses = expensesThrough(input, horizon, ordinary);
+  const expenses = expensesThrough(weekInput, horizon, ordinary);
   const warnings = new Set<Warning>();
   const suggestions = plans.flatMap((p) => p.suggestions);
   const visibleExpenses = expenses.filter((e) => e.date <= to);
@@ -187,15 +185,21 @@ export function baseline(input: ProjectionInput, excludeExtras: boolean) {
     ...plans.filter((p) => p.target).map((p) => p.pending),
     ...expenses.map((e) => e.amount),
   ]);
+  const unassignedBonuses = sum(
+    allRows
+      .filter((r) => r.income.extraordinary)
+      .map((r) => r.income.amount - r.confirmed),
+  );
+  const ordinaryFree = Math.max(0, actual.free - unassignedBonuses);
   const resources = sum([
-    actual.free,
+    ordinaryFree,
     ...available.filter((r) => r.status === "expected").map((r) => r.amount),
   ]);
   const horizonShortfall = Math.max(0, sum([mandatory, -resources]));
   if (horizonShortfall) warnings.add("horizon-shortfall");
   // Even if all resources were pooled, later receipts cannot cure an earlier cash gap on time.
   const deadlineGaps = deadlineDeficits(
-    actual.free,
+    ordinaryFree,
     plans,
     expenses,
     available,

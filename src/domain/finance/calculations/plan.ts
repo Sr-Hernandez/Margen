@@ -43,6 +43,8 @@ export function planOccurrence(
   const candidates = receipts.filter(
     (r) =>
       isAvailable(r, input.from) &&
+      (!input.closedThrough || r.date > input.closedThrough) &&
+      (!bill.deadline || bill.deadline >= input.from) &&
       !processed.has(r.id) &&
       (!bill.previous || r.date > bill.previous) &&
       (!bill.fundingFrom || r.date >= bill.fundingFrom),
@@ -51,7 +53,7 @@ export function planOccurrence(
   const eligible = candidates.filter((r) =>
     target === null
       ? r.date <= input.to
-      : r.date < target ||
+      : (input.from <= target && r.date < target) ||
         (r.date === target &&
           (r.status === "received" || input.allowExpectedOnTarget)),
   );
@@ -99,7 +101,7 @@ export function planOccurrence(
     if (bill.deadline! > target) {
       for (const r of candidates)
         if (
-          r.date >= target &&
+          (r.date >= target || input.from > target) &&
           r.date <= bill.deadline! &&
           !eligible.includes(r)
         )

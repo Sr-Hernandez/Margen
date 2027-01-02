@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "finance:simulate": "node scripts/finance.mjs",
+    "finance:benchmark": "node scripts/benchmark.mjs",
     "dev": "vite",
     "build": "pnpm typecheck && vite build",
     "typecheck": "vue-tsc --noEmit",

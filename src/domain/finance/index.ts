@@ -12,3 +12,18 @@ export { protectedAmount } from "./protection/capacity";
 export { planWithProtection, confirmContribution } from "./protection/report";
 
 export type { ProtectedProjection, FundingPlan } from "./protection/report";
+export { setContribution, resetContributions } from "./planning/edits";
+export {
+  previewContributions,
+  weekPlan,
+  incomeDistribution,
+  financialSummary,
+  type ContributionPreview,
+  type WeekStatus,
+} from "./planning/preview";
+export {
+  prepareBatch,
+  authorizeException,
+  confirmContributions,
+  type ContributionBatch,
+} from "./planning/batch";

@@ -23,12 +23,15 @@ export function confirmedCash(
     ...payments.filter((p) => p.date < from).map((p) => -(p.fromReserve ?? 0)),
   ]);
   const todayPaid = payments.filter((p) => p.date === from);
-  const paidFromFree = sum(
+  const todayFromFree = sum(
     todayPaid.map((p) => p.amount - (p.fromReserve ?? 0)),
   );
   const cashAdded = sum(
     available
-      .filter((r) => r.status === "received" && !r.includedInBalance)
+      .filter(
+        (r) =>
+          r.status === "received" && r.date === from && !r.includedInBalance,
+      )
       .map((r) => r.amount),
   );
   const balance = sum([
@@ -45,11 +48,35 @@ export function confirmedCash(
 
   // Include each receipt once, even if the caller's balance already contains it.
   const included = sum(
-    available.filter((r) => r.includedInBalance).map((r) => r.amount),
+    available
+      .filter((r) => r.date === from && r.includedInBalance)
+      .map((r) => r.amount),
   );
-  const previousFree = sum([openingBalance, -included, -historicalReserved]);
-  if (previousFree < 0)
+  const atCut = sum([openingBalance, -included, -historicalReserved]);
+  if (atCut < 0)
     throw new RangeError("Opening balance does not back existing reserves");
+  // Same-week receipts before the cut already belong to the opening balance.
+  // Reconstruct their unprocessed portion without creating a second cash inflow.
+  const earlier = available.filter((r) => r.date < from);
+  const earlierIds = new Set(earlier.map((r) => r.id));
+  const netEarlier = sum([
+    ...earlier.map((r) => r.amount),
+    ...confirmed
+      .filter((c) => earlierIds.has(c.incomeId))
+      .map((c) => -c.amount),
+  ]);
+  const previousDebits = earlier.length
+    ? sum(
+        payments
+          .filter((p) => p.date >= earlier[0].date && p.date < from)
+          .map((p) => p.amount - (p.fromReserve ?? 0)),
+      )
+    : 0;
+  const previousFree = Math.max(0, sum([atCut, -netEarlier, previousDebits]));
+  const paidFromFree = sum([
+    todayFromFree,
+    Math.max(previousDebits, netEarlier - atCut),
+  ]);
   return { actual, previousFree, paidFromFree, todayPaid };
 }
 export function incomeRows(

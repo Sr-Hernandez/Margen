@@ -33,10 +33,10 @@ export function protectedAmount(income: number, policy: Protection) {
 export function capacity(
   base: Projection,
   policy: Protection,
-  edit?: Contribution,
+  edits: readonly Contribution[] = [],
 ) {
   protectedAmount(0, policy);
-  const enabled = policy.mode !== "DISABLED";
+
   let paid = base.paidFromFree;
   const charges = new Map<string, number>();
   // Debits use ordinary receipts first, independent of extraordinary input order.
@@ -52,10 +52,12 @@ export function capacity(
   }
   const rows = base.projection.rows.map((row) => {
     const { income, expense, confirmed } = row;
-    const excluded = enabled && income.extraordinary;
+    const excluded = income.extraordinary;
     const executed = charges.get(income.id) ?? 0;
     const fixed = sum([expense, confirmed, executed]);
-    const manual = income.id === edit?.incomeId ? cents(edit.amount) : 0;
+    const manual = sum(
+      edits.filter((c) => c.incomeId === income.id).map((c) => cents(c.amount)),
+    );
     const cash = Math.max(0, income.amount - fixed);
     if (manual > cash)
       throw new RangeError("Manual amount exceeds real income capacity");
@@ -97,28 +99,34 @@ export function capacity(
       dates: group.map((r) => r.income.date),
     };
   });
-  let preview: Preview | undefined;
-  if (edit) {
+  const previews: Preview[] = edits.map((edit) => {
     const row = rows.find((r) => r.income.id === edit.incomeId);
     const plan = base.plans.find((p) => p.id === edit.occurrenceId);
     if (
       !row ||
       !plan ||
-      edit.amount > plan.pending ||
+      row.income.date > base.to ||
       plan.confirmed.some((c) => c.incomeId === edit.incomeId)
     )
       throw new RangeError("Invalid manual contribution");
     const protectionImpact = row.excluded
       ? 0
       : weeks.find((w) => w.week === row.week)!.protectionImpact;
-    preview = {
+    const received = row.income.status === "received";
+    return {
       ...edit,
       protectionImpact,
       requiresAuthorization: protectionImpact > 0,
-      received: row.income.status === "received",
-      canConfirm: row.income.status === "received" && !protectionImpact,
+      received,
+      canConfirm: received && !protectionImpact,
     };
-  }
-  return { rows, weeks, preview, unassignedPaid: paid };
+  });
+  return {
+    rows,
+    weeks,
+    previews,
+    preview: previews.length === 1 ? previews[0] : undefined,
+    unassignedPaid: paid,
+  };
 }
 export type Budget = ReturnType<typeof capacity>;

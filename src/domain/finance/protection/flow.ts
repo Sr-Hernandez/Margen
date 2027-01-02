@@ -23,7 +23,29 @@ export class Network {
       cost: -cost,
       reverse: index,
     });
-    return () => limit - edge.left;
+    return Object.assign(() => limit - edge.left, { edge });
+  }
+  // A feasible path bundle of cost zero cannot increase the prior optimum.
+  // Update both directions so later augmentations can reroute these cents.
+  tryPreferred(paths: Edge[][], demand: number) {
+    const used = new Map<Edge, number>();
+    let remaining = demand;
+    for (const path of paths) {
+      const amount = path[0].left;
+      remaining -= amount;
+      if (remaining < 0) return false;
+      for (const edge of path) {
+        const total = (used.get(edge) ?? 0) + amount;
+        if (edge.cost !== 0n || total > edge.left) return false;
+        used.set(edge, total);
+      }
+    }
+    if (remaining !== 0) return false;
+    for (const [edge, amount] of used) {
+      edge.left -= amount;
+      this.edges[edge.reverse].left += amount;
+    }
+    return true;
   }
   send(source: number, sink: number, demand: number, maxCost?: bigint) {
     let remaining = demand;

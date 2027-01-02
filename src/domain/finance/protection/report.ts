@@ -5,7 +5,8 @@ import type {
   Plan,
   Suggestion,
 } from "../models";
-import { project, baseline } from "../projections/project";
+import { normalizeEdits } from "../planning/edits";
+import { project } from "../projections/project";
 import { capacity, type Budget } from "./capacity";
 import { allocate } from "./allocate";
 import { explain } from "./explain";
@@ -14,16 +15,17 @@ import type { Protection, Reason } from "./types";
 function assess(
   plans: Plan[],
   allocations: Suggestion[],
-  edit?: Contribution,
+  edits: readonly Contribution[] = [],
   keepForecast = false,
 ) {
   return plans.map((p) => {
     const proposed = allocations.filter((c) => c.occurrenceId === p.id);
-    const manual = p.id === edit?.occurrenceId ? edit.amount : 0;
+    const selected = edits.filter((c) => c.occurrenceId === p.id);
+    const manual = sum(selected.map((c) => c.amount));
     const funded = sum([manual, ...proposed.map((c) => c.amount)]);
     const missing = p.pending - funded;
     const late = sum(
-      [...(p.id === edit?.occurrenceId ? [edit] : []), ...proposed]
+      [...selected, ...proposed]
         .filter((c) => p.windowIncomeIds.includes(c.incomeId))
         .map((c) => c.amount),
     );
@@ -61,7 +63,7 @@ function gap(plans: ReturnType<typeof assess>) {
 export type FundingPlan = ReturnType<typeof assess>[number];
 // Counterfactuals only. No edited history is returned or used to fund the chosen plan.
 function compare(input: ProjectionInput, policy: Protection) {
-  const base = baseline(input, policy.mode !== "DISABLED");
+  const base = project(input);
   const budget = capacity(base, policy);
   return {
     shortfall: gap(assess(base.plans, allocate(base.plans, budget, input))),
@@ -98,19 +100,32 @@ function confirmedConstraint(
 export function planWithProtection(
   input: ProjectionInput,
   protection: Protection = { mode: "DISABLED" },
-  edit?: Contribution,
+  edit?: Contribution | readonly Contribution[],
+) {
+  const edits = normalizeEdits(!edit ? [] : "incomeId" in edit ? [edit] : edit);
+  return calculateReport(input, protection, edits);
+}
+export function calculateReport(
+  input: ProjectionInput,
+  protection: Protection,
+  edits: readonly Contribution[],
+  prior?: {
+    original: ReturnType<typeof project>;
+    diagnostics: { shortfall: number; protectionShortfall: number };
+  },
 ) {
   const enabled = protection.mode !== "DISABLED";
-  const base = enabled ? baseline(input, true) : project(input);
-  const budget = capacity(base, protection, edit);
-  const adjust = enabled || !!edit;
+  const base = prior?.original ?? project(input);
+  const budget = capacity(base, protection, edits);
+  const adjust = enabled || edits.length > 0;
   const allocations = adjust
     ? allocate(base.plans, budget, input)
     : base.plans.flatMap((p) => p.suggestions);
-  const plans = assess(base.plans, allocations, edit, !adjust);
-  const unprotected = adjust
-    ? assess(base.plans, allocate(base.plans, budget, input, true), edit)
-    : plans;
+  const plans = assess(base.plans, allocations, edits, !adjust);
+  const unprotected =
+    adjust && gap(plans) > 0
+      ? assess(base.plans, allocate(base.plans, budget, input, true), edits)
+      : plans;
   const shortfall = gap(plans);
   const withoutProtection = gap(unprotected);
   const unconstrainedCash = sum(
@@ -155,7 +170,7 @@ export function planWithProtection(
     causes.push("ORIGINAL_DISTRIBUTION");
   const protectionShortfall = sum(weeks.map((w) => w.shortfall));
   const confirmedImpact =
-    enabled && (shortfall || protectionShortfall) && !edit
+    enabled && (shortfall || protectionShortfall) && !edits.length
       ? confirmedConstraint(
           input,
           protection,
@@ -165,8 +180,8 @@ export function planWithProtection(
         )
       : 0;
   if (confirmedImpact > 0) causes.push("CONFIRMED_CONTRIBUTION");
-  if (edit && (shortfall || protectionShortfall)) {
-    const before = compare(input, protection);
+  if (edits.length && (shortfall || protectionShortfall)) {
+    const before = prior?.diagnostics ?? compare(input, protection);
     if (
       shortfall > before.shortfall ||
       protectionShortfall > before.protectionShortfall
@@ -187,6 +202,10 @@ export function planWithProtection(
   if (expenseShortfall && !causes.includes("INSUFFICIENT_INCOME"))
     causes.push("INSUFFICIENT_INCOME");
   const diagnostics = {
+    minimumProtectionReduction:
+      withoutProtection === 0 && !expenseShortfall
+        ? sum([shortfall, ...weeks.map((w) => w.protectionImpact)])
+        : null,
     expenseShortfall,
     additionalRequired: sum([shortfall, expenseShortfall]),
     causes,
@@ -262,6 +281,7 @@ export function planWithProtection(
     })),
     weeks,
     events,
+    previews: budget.previews,
     preview: budget.preview,
     diagnostics,
     totals,

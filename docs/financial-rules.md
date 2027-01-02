@@ -80,13 +80,13 @@ Los ingresos ordinarios se agrupan de lunes a domingo según sus fechas civiles.
 
 Los pagos de hoy desde reserva ya se descontaron al preparar el saldo. Solo su parte pagada desde dinero libre se imputa a ingresos recibidos, primero ordinarios y en orden de entrada. El remanente se atribuye a efectivo anterior. La imputación limita la capacidad y aparece en el compromiso del ingreso. No se descuenta por segunda vez del acumulado. Un gasto previo al primer ingreso se trata como en 2.1 y se avisa si el efectivo inicial no lo cubre.
 
-Con protección activa, los extraordinarios confirmados incrementan el saldo y quedan fuera de la asignación automática. Una edición explícita puede destinar una parte a una ocurrencia elegible. DISABLED conserva la regla anterior que sí incluye extraordinarios confirmados. Esta excepción de compatibilidad es distinta de simular cuánto mejoraría un plan activo al eliminar únicamente su mínimo.
+Desde 2.3A, un extraordinario confirmado incrementa el saldo y queda fuera del reparto automático en todas las modalidades, incluso DISABLED. Solo una orden explícita puede destinarlo a una obligación. Esta es una modificación intencional de la elegibilidad de 2.1. La proyección original de Chihuahua conserva sus cifras.
 
 ### Prioridad y simulación
 
 Los pagos y confirmaciones son inmutables. Primero se descuentan gastos y compromisos ejecutados. Luego se atienden objetivos ya alcanzados en el calendario o inmediatos, menos ingresos elegibles, límite más cercano e identificador. Un atraso con límite ya pasado se informa sin inventar un pago retroactivo. La ventana permite recursos hasta su último día inclusive. El siguiente ciclo comparte capacidad real con el anterior si sus intervalos se superponen. Se mantienen al final los fondos provisionales con cuota semanal. Un ahorro manual se representa como objetivo sin fecha y sin cuota automática.
 
-Una edición fija el par ingreso-vencimiento y vuelve a repartir el resto entre los demás candidatos. El motor permite ensayar una excepción al mínimo con efectivo real. protectionImpact cuantifica la reducción adicional del mínimo. Las confirmaciones existentes conservan prioridad aunque ya incumplan la regla. Reducir voluntariamente la protección no cambia el porcentaje configurado.
+Cada edición fija su par ingreso-vencimiento. El conjunto se valida antes de volver a repartir el resto entre los demás candidatos. El motor permite ensayar una excepción al mínimo con efectivo real. protectionImpact cuantifica la reducción adicional del mínimo. Las confirmaciones existentes conservan prioridad aunque ya incumplan la regla. Reducir voluntariamente la protección no cambia el porcentaje configurado.
 
 ### Lectura de los faltantes
 
@@ -96,3 +96,35 @@ Una edición fija el par ingreso-vencimiento y vuelve a repartir el resto entre 
 - protectionShortfall cuantifica el mínimo que no puede conservarse. No se suma a la falta de financiación de obligaciones. Una semana con $1,500 y gasolina de $500 conserva $1,000 y queda $1,000 por debajo de un mínimo de $2,000.
 - Para detectar influencia manual, se compara la edición contra el mismo escenario sin ella. Para confirmaciones, se contrasta sin las aportaciones ordinarias del día en ciclos sin consumos de reservas. confirmedImpact es la mayor reducción observada en el déficit de cobertura o protección, no otra partida sumable. El análisis es conservador y no atribuye individualmente efectos combinados. Nunca cambia el historial.
 - Los avisos de 2.1 permanecen bajo original. Los diagnósticos de capacidad aplican al horizonte extendido. Una cifra de libre positiva no implica que todos los vencimientos estén financiados. Consultar siempre missing y deadline.
+
+## Consolidación · Fase 2.3A
+
+### Recepción y corte semanal
+
+La fecha programada identifica el ingreso, aunque changes[].receivedOn sea posterior. El monto real y la fecha efectiva determinan capacidad y semana. Solo se acepta receivedOn para un ingreso recibido entre su fecha programada y la referencia. Los omitidos y los extraordinarios pendientes no habilitan aportaciones.
+
+Al comenzar a mitad de semana, se consultan las recepciones desde el lunes. Un cobro anterior a from ya está integrado en openingBalance. Su parte aún disponible puede participar en la semana abierta. Los cobros de semanas anteriores quedan en el saldo sin ser fuentes de nuevas aportaciones. Los pagos anteriores ya reflejados en el saldo se tienen en cuenta al reconstruir el neto semanal. Si falta efectivo frente al ingreso neto anterior, la diferencia restringe la capacidad. Los gastos previstos desde el primer cobro ordinario de la semana siguen pendientes hasta que la entrada de planificación los sustituya por hechos. No representar simultáneamente un gasto pagado como previsto.
+
+### Ediciones y autorización
+
+Para cada vencimiento, restar del pendiente la suma de todas sus elecciones y excluir los pares fijados del nuevo reparto. Para cada ingreso, descontar la suma elegida de su efectivo restante. Los límites de semana se comparten. Rechazar el lote si excede un pendiente, la capacidad física por ingreso o el efectivo de la semana. Un cero confirmado procesa el par y no aumenta el apartado. Restablecer elimina la elección temporal y permite volver a sugerir.
+
+El impacto de la excepción se mide una vez por semana como max(0, manual ordinario − capacidad inicial). No sumar avisos repetidos por par. El motor no considera excepción una insuficiencia personal previa que la edición no aumenta. La reducción mínima adicional para objetivos fechados es el faltante de flujo protegido si el flujo relajado puede cubrirlos y los gastos están cubiertos. Cada centavo liberado aumenta como máximo en uno el flujo y la red relajada permite completar la diferencia por caminos residuales sin perder la financiación previa. minimumProtectionReduction suma ese faltante y las excepciones manuales de la selección. Devuelve null si reducir el mínimo no basta. Es una cantidad conjunta, no una nueva política ni una propuesta automática de porcentajes.
+
+### Diagnósticos independientes
+
+| Campo de summary | Significado |
+| --- | --- |
+| datedShortfall | Pendiente obligatorio sin financiar al límite |
+| provisionalGap | Resto estimado de fondos sin fecha y con cuota |
+| protectionShortfall | Diferencia del mínimo personal |
+| uncoveredExpenses | Gastos necesarios sin recursos asignables |
+| flexibleDebt | Resto de objetivos manuales sin cuota ni fecha |
+| futureDependent | Ciclos que dependen de ingresos aún previstos |
+| unknownDeadlines | Objetivos pendientes sin fecha cierta |
+| excesses | Excedentes por ocurrencia que siguen reservados |
+| actual y projectedFree | Saldo, apartado y efectivo confirmado frente al libre al corte proyectado |
+
+Las categorías pueden compartir causas y no se suman como una sola pérdida. En low faltan $0 con fecha, $125 para electricidad y $1,000 para el mínimo personal. Los $3,000 de agua son deuda flexible. La electricidad conserva $875 proyectados sin marcarse vencida. En multi-edit, elegir $100 en lugar de $125 deja $25 provisionales pendientes porque las otras semanas ya alcanzan su cuota.
+
+La política de extraordinarios es independiente de la protección. Si se reciben $19,500 y se eligen $3,000 para renta, $570 para internet y $1,000 para electricidad, el remanente de ese cobro es $14,930. La reserva efectiva aumenta $4,570 solo al confirmar. Los ingresos ordinarios se recalculan sobre el nuevo pendiente.

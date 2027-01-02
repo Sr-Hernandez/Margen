@@ -1,5 +1,4 @@
-import { weekIndex } from "../recurrence/calendar";
-import { distribute } from "../calculations/money";
+import { distribute, sum, cents } from "../calculations/money";
 import type { Plan, ProjectionInput, Suggestion } from "../models";
 import type { Budget } from "./capacity";
 import { Network } from "./flow";
@@ -8,6 +7,8 @@ type Row = Budget["rows"][number];
 function eligible(plan: Plan, row: Row, input: ProjectionInput) {
   const { date, status, id } = row.income;
   if (
+    (input.closedThrough && date <= input.closedThrough) ||
+    (plan.deadline && plan.deadline < input.from) ||
     plan.confirmed.some((c) => c.incomeId === id) ||
     (plan.previous && date <= plan.previous) ||
     (plan.fundingFrom && date < plan.fundingFrom)
@@ -23,24 +24,23 @@ function eligible(plan: Plan, row: Row, input: ProjectionInput) {
 }
 
 function goal(plan: Plan, budget: Budget, input: ProjectionInput) {
-  const edit =
-    budget.preview?.occurrenceId === plan.id ? budget.preview : undefined;
+  const edits = budget.previews.filter((c) => c.occurrenceId === plan.id);
   const choices = budget.rows.filter((r) => eligible(plan, r, input));
-  if (edit && !choices.some((r) => r.income.id === edit.incomeId))
+  if (edits.some((edit) => !choices.some((r) => r.income.id === edit.incomeId)))
     throw new RangeError("Ineligible manual date");
   const candidates = choices.filter(
-    (r) => !r.excluded && r.income.id !== edit?.incomeId,
+    (r) => !r.excluded && !edits.some((c) => c.incomeId === r.income.id),
   );
   const early = candidates.filter(
     (r) => !plan.windowIncomeIds.includes(r.income.id),
   );
-  const remaining = plan.pending - (edit?.amount ?? 0);
+  const remaining = cents(plan.pending - sum(edits.map((c) => c.amount)));
   const preferred = new Map<string, number>();
   if (plan.target && early.length) {
     const parts = distribute(remaining, early.length);
     early.forEach((r, i) => preferred.set(r.income.id, parts[i]));
   }
-  return { plan, edit, candidates, remaining, preferred };
+  return { plan, edits, candidates, remaining, preferred };
 }
 
 export function allocate(
@@ -48,13 +48,16 @@ export function allocate(
   budget: Budget,
   input: ProjectionInput,
   relax = false,
+  verifyZeroCost = true,
 ) {
   const graph = new Network(),
     sink = graph.node();
+  type Arc = ReturnType<Network["connect"]>["edge"];
   const nodes = new Map<string, number>();
+  const tails = new Map<string, Arc[]>();
   for (const week of budget.weeks) {
     const group = graph.node();
-    graph.connect(
+    const weekly = graph.connect(
       group,
       sink,
       relax
@@ -65,7 +68,8 @@ export function allocate(
       (r) => r.week === week.week && !r.excluded,
     )) {
       const node = graph.node();
-      graph.connect(node, group, row.cash - row.manual);
+      const receipt = graph.connect(node, group, row.cash - row.manual);
+      tails.set(row.income.id, [receipt.edge, weekly.edge]);
       nodes.set(row.income.id, node);
     }
   }
@@ -95,11 +99,13 @@ export function allocate(
   const windowCost = moveCost * 4n * BigInt(Number.MAX_SAFE_INTEGER);
   for (const [rank, g] of dated.entries()) {
     const source = graph.node();
+    const paths: Arc[][] = [];
     for (const r of g.candidates) {
       const incomeId = r.income.id;
       const preferred = g.preferred.get(incomeId) ?? 0;
       const to = nodes.get(incomeId)!;
       const keep = graph.connect(source, to, preferred);
+      if (preferred) paths.push([keep.edge, ...tails.get(incomeId)!]);
       const extra = graph.connect(
         source,
         to,
@@ -115,7 +121,8 @@ export function allocate(
         provisional: false,
       });
     }
-    graph.send(source, sink, g.remaining);
+    if (!verifyZeroCost || !graph.tryPreferred(paths, g.remaining))
+      graph.send(source, sink, g.remaining);
   }
   // Undated funds use only residual capacity. They must not force a dated payment into its window.
   for (const g of goals.filter((g) => !g.plan.target && g.plan.weeklyAmount)) {
@@ -125,10 +132,8 @@ export function allocate(
         .filter((r) => r.week === week.week)
         .map((r) => r.income.id);
       if (
-        g.plan.confirmed.some(
-          (c) => weekIndex(input.from, c.incomeId.slice(-10)) === week.week,
-        ) ||
-        (g.edit && ids.includes(g.edit.incomeId))
+        g.plan.confirmed.some((c) => ids.includes(c.incomeId)) ||
+        g.edits.some((c) => ids.includes(c.incomeId))
       )
         continue;
       const group = graph.node();

@@ -1,6 +1,6 @@
-# Motor de planificación · Fases 2.1 y 2.2
+# Motor de planificación · Fase 2.3A
 
-El módulo `src/domain/finance` responde cuánto apartar de cada ingreso. Recibe datos explícitos y devuelve un informe nuevo. No lee el reloj, las pantallas, el almacenamiento ni la red. No necesita reconstruir el historial de gastos cotidianos. El usuario proporciona un saldo confirmado y los gastos futuros que desea contemplar.
+El módulo `src/domain/finance` responde cuánto apartar de cada ingreso. Recibe datos explícitos y devuelve un informe nuevo. No lee el reloj, las pantallas, el almacenamiento ni la red. No necesita reconstruir el historial de gastos cotidianos. El usuario proporciona un saldo confirmado y los gastos futuros que desea contemplar. Para integrar aplicaciones, usar el contrato 2.3A al final de este documento. Este contrato actualiza el corte semanal y la política de ingresos extraordinarios de las fases anteriores.
 
 ## Arquitectura y API
 
@@ -118,7 +118,7 @@ if (preview.preview?.canConfirm) {
 }
 ```
 
-- `planWithProtection(input, policy?, edit?)` devuelve ProtectedProjection. Sin configuración y sin edición conserva el reparto de 2.1. En modo activo, original contiene la línea base de 2.1 recalculada sin usar extraordinarios para anticipos ni para reasignar automáticamente gastos.
+- `planWithProtection(input, policy?, edit?)` devuelve ProtectedProjection. Sin configuración y sin edición conserva el reparto base. Desde 2.3A se excluyen los extraordinarios del reparto automático en todas las modalidades.
 - `protectedAmount(income, policy)` obtiene el mínimo de la semana completa.
 - `confirmContribution(input, policy, edit, authorizeException?)` valida el ingreso recibido y la capacidad en el momento de la llamada. Devuelve otra entrada con la confirmación añadida. El cuarto argumento solo puede ser verdadero tras el consentimiento para ese par y monto. No se guarda ni se reutiliza. No se permiten fechas futuras, registros duplicados, montos superiores al pendiente ni efectivo inexistente.
 - `rows` compara los ingresos visibles y sus propuestas original y ajustada. `weeks` agrupa los ingresos ordinarios del horizonte extendido. No sumar las capacidades individuales de ingresos de una misma semana. El límite conjunto es weeks[].capacity. `plans` identifica el pendiente real, la asignación proyectada, lo usado en ventana y el faltante de cada ciclo. coverage conserva los hechos. forecast resume solo la proyección.
@@ -140,7 +140,7 @@ Para un conjunto fijo de ciclos, ingresos, gastos asignados y ediciones, cada un
 
 Con V nodos, E aristas incluyendo inversas y A aumentos, el costo del solucionador es O((A + B)VE) por corrida con B objetivos. La memoria de la red es O(V + E). Cada aumento mueve al menos un centavo y A está acotado por la demanda total en centavos. Es una cota seudopolinomial. Los informes usan recorridos adicionales de filas y ciclos. Se ejecutan corridas adicionales para contrastar mínimos o decisiones manuales. Conviene medir antes de usar historiales largos.
 
-Las garantías se limitan al horizonte generado y al efectivo ordinario modelado. No garantizan ingresos futuros, gastos omitidos, orden intradía, distribución uniforme, maximización del número de recibos completos ni optimalidad para objetivos futuros aún no generados. El prefijo se conserva ante cortes que no introducen competencia adicional ni cambian los límites semanales. Un recálculo con nuevos compromisos puede cambiarlo. Se mantiene la fecha de corte de la fase 2.1 y se considera la primera ocurrencia posterior de cada serie. Una semana incompleta usa los ingresos presentes en el horizonte, sin inferir cobros anteriores a from. La simulación admite una edición temporal por llamada.
+Las garantías se limitan al horizonte generado y al efectivo ordinario modelado. No garantizan ingresos futuros, gastos omitidos, orden intradía, distribución uniforme, maximización del número de recibos completos ni optimalidad para objetivos futuros aún no generados. El prefijo se conserva ante cortes que no introducen competencia adicional ni cambian los límites semanales. Un recálculo con nuevos compromisos puede cambiarlo. Se mantiene la fecha de corte de la fase 2.1 y se considera la primera ocurrencia posterior de cada serie. Una semana incompleta usa los ingresos presentes en el horizonte, sin inferir cobros anteriores a from. La API de simulación admite una colección de ediciones temporales por llamada.
 
 ### Comando de terminal
 
@@ -150,4 +150,74 @@ pnpm finance:simulate --scenario=vacation
 pnpm finance:simulate --scenario=all
 ```
 
-La primera llamada conserva la tabla de Chihuahua. Los valores disponibles son default, protected, vacation, low, anticipation, insufficient, unavoidable, manual, surplus, extra, competition y window. Los últimos once habilitan protección. El selector all ejecuta los doce. El caso de sueldo reducido mueve $260 de renta del 8 al 15 de enero. La distribución no requiere que todos los viernes queden iguales.
+La primera llamada conserva la tabla de Chihuahua. Los valores disponibles son default, protected, vacation, low, anticipation, insufficient, unavoidable, manual, surplus, extra, competition y window. Los últimos once habilitan protección. El selector all incluye también los seis escenarios de 2.3A. El caso de sueldo reducido mueve $260 de renta del 8 al 15 de enero. La distribución no requiere que todos los viernes queden iguales.
+
+## Contrato para integración · Fase 2.3A
+
+El punto de entrada es `src/domain/finance/index.ts`. No requiere Vue, Pinia ni almacenamiento. En `planning/`, edits.ts trata las decisiones temporales, preview.ts prepara consultas y diferencias y batch.ts valida y aplica operaciones completas. La interfaz debe conservar por separado la entrada confirmada, la política y las ediciones. El informe es derivado.
+
+| API | Uso |
+| --- | --- |
+| setContribution(edits, choice) | Inserta o reemplaza exclusivamente el par ingreso-vencimiento |
+| resetContributions(edits, pair?) | Retira un par o todas las ediciones si se omite pair |
+| previewContributions(input, policy?, edits?) | Devuelve ContributionPreview con filas, próximos vencimientos, diferencias, resumen, versión y necesidad de autorización |
+| incomeDistribution(preview, incomeId) | Consulta la fila de una ocurrencia de ingreso utilizable |
+| weekPlan(preview, date) | Recupera datos, ingresos previstos y omitidos, estado, gastos y protección de la semana civil |
+| financialSummary(report) | Construye los diagnósticos que también se entregan en preview.summary |
+| prepareBatch(preview, id) | Copia únicamente las elecciones explícitas y su versión esperada |
+| authorizeException(batch) | Asocia la autorización del usuario al contenido exacto de ese lote |
+| confirmContributions(input, policy, batch) | Devuelve state, preview recalculada y replayed, o rechaza el lote completo |
+
+### Ejemplo de uso
+
+```ts
+import {
+  previewContributions, setContribution, resetContributions, incomeDistribution,
+  weekPlan, prepareBatch, confirmContributions, authorizeException,
+  type Contribution, type ProjectionInput, type Protection,
+} from "@/domain/finance";
+
+function prepare(input: ProjectionInput, policy: Protection, id: string) {
+  let edits: Contribution[] = [];
+  const incomeId = "salary@2027-01-08";
+  edits = setContribution(edits, { incomeId, occurrenceId: "rent@2027-02-01", amount: 50000 });
+  edits = setContribution(edits, { incomeId, occurrenceId: "internet@2027-01-17", amount: 40000 });
+  const draft = previewContributions(input, policy, edits);
+  const row = incomeDistribution(draft, incomeId);
+  const week = weekPlan(draft, input.from);
+  const undoRent = resetContributions(edits, edits.find(e => e.occurrenceId === "rent@2027-02-01")!);
+  return { draft, row, week, undoRent, command: prepareBatch(draft, id) };
+}
+
+function commit(input: ProjectionInput, policy: Protection,
+                command: ReturnType<typeof prepareBatch>, consentForThisBatch: boolean) {
+  const operation = consentForThisBatch ? authorizeException(command) : command;
+  return confirmContributions(input, policy, operation);
+}
+```
+
+Solicitar consentimiento solo si draft.requiresAuthorization es verdadero y mostrar draft.protectionImpact. La confirmación recibe el estado vigente. Una versión obsoleta exige revisar las nuevas sugerencias. Para confirmar también sugerencias intactas, convertir cada propuesta deseada del ingreso recibido en una elección explícita y volver a previsualizar. Nunca confirmar automáticamente sugerencias de otros ingresos.
+
+### Identidad, atomicidad y reintentos
+
+La clave lógica de un ajuste es (incomeId, occurrenceId). El orden canónico evita resultados dependientes de la secuencia de edición. Se preservan ceros. Un par repetido en la misma entrada es un error. Cada registro confirmado lleva el operationId del lote. Una repetición con los mismos pares e importes es inocua incluso después de serializar el estado. Reutilizar ese ID con importes diferentes falla. Mantener el mismo ID durante reintentos y emitir otro para una decisión nueva.
+
+La versión compara JSON canónico del estado y la política. La autorización incluye versión, ID y elecciones, y no se almacena en los movimientos. Es una comprobación de coherencia local, sin autenticación ni garantías de concurrencia entre dispositivos. La versión contiene información financiera y debe permanecer en memoria, fuera de los registros de telemetría. Los reintentos dependen de conservar el historial de identificadores. En una integración remota se necesitarán versiones transaccionales y unicidad de operaciones.
+
+Todas las validaciones y la nueva proyección se ejecutan antes de devolver el estado nuevo. Ninguna fase escribe sobre los parámetros. El llamador solo reemplaza el estado después del retorno exitoso. Se comparten referencias de datos que no cambiaron, por lo que las entradas se deben tratar como inmutables.
+
+### Ciclo y presentación
+
+El estado semanal se deriva de fechas, recepción, confirmaciones y propuestas. No se persiste una copia del estado. UPCOMING se aplica a semanas futuras, INCOME_PENDING a la semana sin cobro utilizable, READY_TO_PLAN a un cobro aún sin confirmar, PARTIALLY_CONFIRMED cuando quedan pares o cobros por resolver y CONFIRMED cuando los cobros relevantes ya no tienen propuestas abiertas tras la confirmación. CLOSED corresponde a semanas pasadas o cerradas expresamente mediante closedThrough, inclusive. Usar el domingo como cierre semanal. La colección skipped identifica omisiones sin generar dinero. Una deuda insuficientemente financiada puede coexistir con una semana procesada. Consultar siempre summary.risks.
+
+En cada distribución, selected son elecciones temporales, proposed contiene las sugerencias ajustables, fixed son hechos y reserved suma las tres partes para fines de planificación. expense contiene gastos previstos. summary.actual.reserved es el fondo confirmado. differences compara la selección frente al plan ya protegido sin ediciones y contiene también los cambios de semanas futuras. upcoming lista ciclos fechados pendientes. report.events conserva las explicaciones del motor respecto al reparto base.
+
+### Simulación y medición
+
+`pnpm finance:simulate --scenario=all` ejecuta los doce casos anteriores y multi-edit, batch-confirm, partial-week, override, extra-manual y diagnostics. Cada nombre se puede usar de forma individual. El lote de Chihuahua reserva $1,150 y deja $4,350 libres reales. Tras contemplar $500 de gasolina quedan $3,850 planificados.
+
+`TZ=America/Chihuahua pnpm finance:benchmark` mide la API completa de previsualización con performance.now(), sin incluir la carga de Vite ni impresión de tablas. Cada variante tiene cuatro calentamientos y veinte mediciones. La mediana promedia las dos posiciones centrales y el p95 corresponde al rango 19. Las 12 combinaciones usan 1, 3, 6 o 12 meses y 5, 15 o 30 definiciones mensuales. Se comparan cero, uno y cinco ajustes de $50. Una variante adicional reduce el primer ingreso de $5,500 a $2,600 para forzar competencia. La medición inicial es una proyección sin ediciones tras calentamiento, no el arranque en frío del proceso.
+
+El perfil inicial de 12 meses y 30 obligaciones mostró barridos repetidos de Bellman-Ford, incluso para repartos completos de costo cero. La red conserva el algoritmo residual. Antes de buscar caminos, tryPreferred verifica conjuntamente los límites individuales y semanales de todas las cuotas preferidas de la obligación. Si caben, satura esas cuotas y actualiza también los arcos inversos. El suministro anterior ya es de costo mínimo y una asignación adicional de costo cero es óptima porque las aristas originales no tienen costos negativos. Ante cualquier conflicto se ejecuta la búsqueda anterior. Las pruebas comparan ambas rutas en los escenarios existentes y mantienen la verificación exhaustiva de 160 redes. Se reutiliza la proyección sin editar y se omite el contrafactual de cobertura cuando ya se logró financiar todo lo fechado.
+
+En la medición local con Node 26.12.0, el p95 con cinco ajustes fue de 4.53 ms para 3 meses y 30 obligaciones, 22.22 ms para 12 meses y 30 obligaciones y 42.07 ms al reducir el primer sueldo del último caso. Son referencias de CPU local, sin renderizado. La complejidad de peor caso de la red no cambia.

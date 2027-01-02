@@ -32,6 +32,11 @@ export function incomesBetween(
   const overrides = new Map(
     changes.map((c) => {
       civil(c.date);
+      if (c.receivedOn !== undefined) {
+        civil(c.receivedOn);
+        if (c.status !== "received" || c.receivedOn < c.date)
+          throw new RangeError("Invalid receipt date");
+      }
       if (c.amount !== undefined) cents(c.amount);
       if (c.includedInBalance && c.status !== "received")
         throw new RangeError("Only received income can be included");
@@ -48,7 +53,7 @@ export function incomesBetween(
         id,
         incomeId: income.id,
         name: income.name,
-        date,
+        date: change?.receivedOn ?? date,
         amount: change?.amount ?? income.amount,
         status: change?.status ?? "expected",
         includedInBalance: change?.includedInBalance ?? false,

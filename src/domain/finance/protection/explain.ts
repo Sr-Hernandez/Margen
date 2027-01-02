@@ -72,11 +72,11 @@ export function explain(
         const id = r.income.id;
         const old =
           original.suggestions.find((c) => c.incomeId === id)?.amount ?? 0;
-        const manual =
-          budget.preview?.occurrenceId === p.id &&
-          budget.preview.incomeId === id;
+        const manual = budget.previews.find(
+          (c) => c.occurrenceId === p.id && c.incomeId === id,
+        );
         const next = manual
-          ? p.manual
+          ? manual.amount
           : (p.proposed.find((c) => c.incomeId === id)?.amount ?? 0);
         return { id, date: r.income.date, old, next, manual };
       })
@@ -104,14 +104,15 @@ export function explain(
       const earlier =
         c.next > c.old &&
         changes.some((d) => d.date > c.date && d.old > d.next);
-      const reason: Reason =
-        budget.preview?.occurrenceId === p.id
-          ? "MANUAL_OVERRIDE"
-          : p.late
-            ? "DEADLINE_WINDOW_USED"
-            : original.warnings.includes("income-shortfall")
-              ? "ORIGINAL_DISTRIBUTION"
-              : "PROTECTED_MINIMUM";
+      const reason: Reason = budget.previews.some(
+        (c) => c.occurrenceId === p.id,
+      )
+        ? "MANUAL_OVERRIDE"
+        : p.late
+          ? "DEADLINE_WINDOW_USED"
+          : original.warnings.includes("income-shortfall")
+            ? "ORIGINAL_DISTRIBUTION"
+            : "PROTECTED_MINIMUM";
       record(
         c.manual
           ? "MANUAL_OVERRIDE"

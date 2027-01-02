@@ -5,7 +5,15 @@ const load = async (path) =>
       configFile: false,
     })
   ).module;
-const { project, planWithProtection } = await load("index");
+const {
+  project,
+  planWithProtection,
+  previewContributions,
+  prepareBatch,
+  authorizeException,
+  confirmContributions,
+  weekPlan,
+} = await load("index");
 const { scenario } = await load("scenarios/chihuahua");
 const { scenarios } = await load("scenarios/protection");
 const money = (c) =>
@@ -165,18 +173,89 @@ function simulate(name) {
   for (const b of p.plans.filter((b) => b.deadline && b.missing))
     console.log("Faltan", money(b.missing), "para", b.name, "al", b.deadline);
 }
+const { planningScenarios, developmentPolicy } =
+  await load("scenarios/planning");
+function simulateBatch(name) {
+  const { input, edits, confirm, authorize } = planningScenarios[name];
+  const initial = previewContributions(input, developmentPolicy);
+  const selected = previewContributions(input, developmentPolicy, edits);
+  const command = prepareBatch(selected, name);
+  const final = confirm
+    ? confirmContributions(
+        input,
+        developmentPolicy,
+        authorize ? authorizeException(command) : command,
+      ).preview
+    : selected;
+  console.log("\nMargen · " + name + " · " + weekPlan(final, input.from).state);
+  console.table(
+    final.distributions.map((r, i) => ({
+      Fecha: r.income.date,
+      Fuente: r.income.name,
+      Ingreso: money(r.income.amount),
+      Original: money(initial.distributions[i].reserved),
+      Elegido: money(selected.distributions[i].manual),
+      Confirmado: money(r.confirmed),
+      Sugerido: money(r.suggested),
+      Gastos: money(r.expense),
+      Compromiso: money(r.required),
+      Libre: money(r.free),
+      Cambio: money(r.required - initial.distributions[i].required),
+    })),
+  );
+  console.table(
+    selected.differences.map((c) => ({
+      Ingreso: c.incomeId,
+      Objetivo: c.occurrenceId,
+      Original: money(c.originalAmount),
+      Ajustado: money(c.amount),
+      Cambio: money(c.delta),
+    })),
+  );
+  const s = final.summary;
+  console.log(
+    "Saldo",
+    money(s.actual.balance),
+    "· Reserva real",
+    money(s.actual.reserved),
+    "· Libre confirmado",
+    money(s.actual.free),
+    "· Libre proyectado al corte",
+    money(s.projectedFree),
+  );
+  console.log(
+    "Faltante obligatorio",
+    money(s.datedShortfall),
+    "· Provisional",
+    money(s.provisionalGap),
+    "· Protección",
+    money(s.protectionShortfall),
+    "· Gasto sin cubrir",
+    money(s.uncoveredExpenses),
+    "· Deuda flexible",
+    money(s.flexibleDebt),
+  );
+  console.log(
+    "Impacto en protección",
+    money(selected.protectionImpact),
+    "· Excepción autorizada",
+    authorize ? "sí" : "no",
+    "· Avisos",
+    s.risks.join(", "),
+  );
+}
+const names = [...Object.keys(scenarios), ...Object.keys(planningScenarios)];
 const option =
   process.argv
     .slice(2)
     .find((a) => a.startsWith("--scenario="))
     ?.split("=")[1] ?? "default";
-if (option !== "all" && !Object.hasOwn(scenarios, option))
+if (option !== "all" && !names.includes(option))
   throw new Error(
-    "Escenario desconocido. Opciones: " +
-      Object.keys(scenarios).join(", ") +
-      ", all",
+    "Escenario desconocido. Opciones: " + names.join(", ") + ", all",
   );
-for (const name of option === "all" ? Object.keys(scenarios) : [option]) {
+for (const name of option === "all" ? names : [option]) {
   if (name === "default") original();
-  simulate(name);
+  if (Object.hasOwn(planningScenarios, name)) simulateBatch(name);
+  else simulate(name);
 }

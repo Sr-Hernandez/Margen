@@ -25,6 +25,7 @@ export interface IncomeChange {
   amount?: number;
   status: "received" | "expected" | "skipped";
   includedInBalance?: boolean;
+  receivedOn?: Day;
 }
 export interface Receipt extends IncomeChange {
   id: string;
@@ -76,6 +77,7 @@ export interface Contribution extends Reserve {
   incomeId: string;
 }
 export interface ProjectionInput {
+  closedThrough?: Day;
   from: Day;
   to: Day;
   openingBalance: number;
@@ -84,7 +86,7 @@ export interface ProjectionInput {
   obligations: readonly Obligation[];
   reserves?: readonly Reserve[];
   payments?: readonly Payment[];
-  confirmed?: readonly Contribution[];
+  confirmed?: readonly (Contribution & { operationId?: string })[];
   expenses?: readonly Expense[];
   allowExpectedOnTarget?: boolean;
 }

@@ -13,11 +13,16 @@ La fase 2.1 ya separa definiciones, vencimientos y hechos en un dominio aislado.
 
 Planificación aislada con mínimo semanal fijo, porcentual y combinado, redistribución por flujo, ventanas, simulación de una edición y diagnóstico de faltantes. DISABLED mantiene disponible la proyección anterior. No se integró con la aplicación visual ni se migraron datos.
 
-### Fase 2.3 recomendada
+### Fase 2.3A implementada
 
-1. Definir una semana de corte persistente para conciliar ingresos ya procesados, gastos de varios cobros y fechas límite intradía.
-2. Comparar múltiples ediciones temporales y calcular la menor excepción voluntaria por semana que resolvería un déficit.
-3. Medir horizontes largos y validar estabilidad al incorporar nuevos ciclos. Ampliar la referencia exhaustiva a fondos provisionales y calendarios mixtos.
-4. Diseñar contratos para fondos de reposición y trazabilidad de hechos antes de automatizar consumos o conectar una interfaz.
+El dominio incorpora edición simultánea, confirmación conjunta, detección de reintentos y datos obsoletos, consultas semanales, diagnósticos separados y mediciones reproducibles. La asignación de extraordinarios requiere intención explícita en cualquier modalidad. La aplicación visual y su persistencia continúan sin integración.
 
-La integración visual, migración de datos, deudas avanzadas, cuentas externas y despliegue requieren fases posteriores.
+### Fase 2.3B recomendada
+
+1. Crear un adaptador Vue externo al dominio que mantenga independientes la entrada confirmada, la política y las ediciones temporales. Derivar los datos de pantalla con previewContributions, incomeDistribution y weekPlan.
+2. Mostrar los importes confirmados y planificados con etiquetas distintas. Explicar por separado riesgos de vencimientos, estimaciones sin fecha y límites personales.
+3. Agrupar eventos de edición por cuadro. Medir en teléfonos y evaluar un Web Worker para horizontes largos. Descartar respuestas antiguas comparando revisión y secuencia de edición.
+4. Antes de confirmar, revisar el lote exacto. Solicitar consentimiento si se requiere, reutilizar el identificador al reintentar y reemplazar el estado solo tras un retorno exitoso.
+5. Probar cierre semanal, ingresos tardíos, cambios simultáneos y accesibilidad. Definir más adelante control de concurrencia remoto y conciliación de gastos reales.
+
+La persistencia remota, los fondos generales de reposición, el crédito y las integraciones bancarias quedan fuera de esta fase.
