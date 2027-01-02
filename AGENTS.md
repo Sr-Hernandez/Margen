@@ -9,3 +9,10 @@ Mantén el foco en cuánto se puede gastar hoy sin comprometer pagos futuros. Es
 - Prioriza pantallas táctiles, navegación inferior, áreas seguras, contraste y teclado. Verifica los anchos de 375, 390, 430, 768 y 1440 px y ambos temas al modificar la interfaz.
 - Ejecuta pnpm lint, pnpm test y pnpm build. El build incluye typecheck. Para cambios visuales y de PWA usa scripts/check.mjs como indica README.md.
 - Documenta modificaciones de reglas o esquema. No hagas commits ni pushes automáticos.
+
+## Dominio financiero desde la fase 2.1
+
+- Lee docs/financial-engine.md y docs/financial-rules.md antes de tocar src/domain/finance. Su API pública se exporta en index.ts. Mantén el módulo independiente de Vue, Pinia, DOM, persistencia, red y reloj implícito.
+- Separa el escenario de dominio en src/domain/finance/scenarios de los datos de la interfaz en src/mocks. No conectes el motor a la demo ni migres datos sin una fase autorizada.
+- Conserva las fechas civiles, los centavos enteros seguros y la separación entre hechos y sugerencias. Protege la identidad de cada ocurrencia, los pagos parciales y los saldos ya incluidos.
+- Ejecuta también pnpm typecheck, TZ=America/Chihuahua pnpm test y pnpm finance:simulate. Verifica los ocho viernes, el saldo proyectado de $30,775 y la independencia del horizonte visible. La fase 2.2 aún no aplica reglas de redistribución.
